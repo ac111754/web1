@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jenkins CI/CD Automation — Flow & Project Use Cases</title>
+  <style>
+    :root {
+      --bg: #f5f8ff;
+      --surface: #ffffff;
+      --surface-soft: #edf4ff;
+      --ink: #18243a;
+      --muted: #61708a;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --purple: #7c3aed;
+      --green: #15956b;
+      --green-soft: #d9f8eb;
+      --orange: #d97706;
+      --border: #dce5f2;
+      --shadow: 0 14px 36px rgba(40, 67, 115, .09);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 0%, #e6efff 0, transparent 30rem),
+        radial-gradient(circle at 95% 15%, #f0eaff 0, transparent 28rem),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1160px, calc(100% - 40px)); margin: auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(255,255,255,.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.3px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+      color: white; font-size: 20px; background: linear-gradient(135deg, #2563eb, #8b5cf6);
+      box-shadow: 0 7px 16px #6d8ee944;
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 22px; color: var(--muted); font-size: 14px; font-weight: 650; }
+    .nav-links a:hover { color: var(--blue); }
+    .hero { padding: 78px 0 58px; }
+    .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 42px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px;
+      border: 1px solid #cfe0ff; border-radius: 999px; background: #eef5ff;
+      color: #2457b7; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    }
+    h1 { margin: 18px 0; font-size: clamp(2.5rem, 5vw, 4.35rem); line-height: 1.08; letter-spacing: -2.5px; }
+    .gradient-text { color: var(--blue); background: linear-gradient(90deg, #2563eb, #8b5cf6); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { max-width: 650px; color: var(--muted); font-size: 18px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 27px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 11px 18px; border-radius: 11px; font-weight: 750; font-size: 14px; transition: .2s ease; }
+    .btn-primary { color: white; background: var(--blue); box-shadow: 0 8px 18px #2563eb35; }
+    .btn-primary:hover { transform: translateY(-2px); background: #1d4ed8; }
+    .btn-light { background: white; border: 1px solid var(--border); color: var(--ink); }
+    .btn-light:hover { border-color: #9bb9f2; transform: translateY(-2px); }
+    .hero-card {
+      padding: 25px; border: 1px solid #dce6f7; border-radius: 22px; background: rgba(255,255,255,.88);
+      box-shadow: var(--shadow); transform: rotate(1deg); animation: float 5s ease-in-out infinite;
+    }
+    .terminal-head { display: flex; gap: 7px; padding-bottom: 17px; border-bottom: 1px solid var(--border); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #f87171; }
+    .dot:nth-child(2) { background: #fbbf24; } .dot:nth-child(3) { background: #34d399; }
+    .terminal-title { margin-left: auto; color: #8996aa; font-size: 11px; }
+    .terminal { padding-top: 16px; font: 13px/2 "SFMono-Regular", Consolas, monospace; color: #52617a; }
+    .terminal .prompt { color: var(--green); } .terminal .cmd { color: #2859bd; }
+    .terminal .success { color: var(--green); font-weight: 800; }
+    .terminal .indent { padding-left: 18px; }
+    section { padding: 55px 0; }
+    .section-heading { max-width: 720px; margin: 0 auto 32px; text-align: center; }
+    .section-heading .kicker { color: var(--blue); font-size: 12px; font-weight: 850; text-transform: uppercase; letter-spacing: .12em; }
+    h2 { margin: 8px 0 10px; font-size: clamp(1.8rem, 3vw, 2.55rem); letter-spacing: -1px; line-height: 1.2; }
+    .section-heading p { margin: 0; color: var(--muted); }
+    .flow-wrap { padding: 28px; background: white; border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); }
+    .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; align-items: stretch; }
+    .flow-step {
+      position: relative; min-height: 145px; padding: 18px 12px; text-align: center;
+      border: 1px solid var(--border); border-radius: 16px; background: #fbfdff;
+      transition: .25s ease;
+    }
+    .flow-step:hover { transform: translateY(-6px); border-color: #9bb9f2; box-shadow: 0 12px 24px #3866aa16; }
+    .flow-step:not(:last-child)::after {
+      content: "➜"; position: absolute; right: -20px; top: 48%; z-index: 2;
+      color: #8aa8df; font-size: 20px; font-weight: 800;
+    }
+    .step-icon { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 9px; border-radius: 13px; background: var(--blue-soft); font-size: 21px; }
+    .flow-step:nth-child(2) .step-icon, .flow-step:nth-child(5) .step-icon { background: #f0e8ff; }
+    .flow-step:nth-child(4) .step-icon { background: #fff1d9; }
+    .flow-step:nth-child(6) .step-icon { background: var(--green-soft); }
+    .flow-step strong { display: block; font-size: 14px; }
+    .flow-step small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .flow-note { margin: 20px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+    .pipeline-detail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; margin-top: 20px; }
+    .detail-card, .use-card, .role-card { padding: 22px; border: 1px solid var(--border); border-radius: 17px; background: white; box-shadow: 0 8px 22px rgba(40,67,115,.045); }
+    .detail-card h3, .use-card h3, .role-card h3 { margin: 0 0 7px; font-size: 16px; }
+    .detail-card p, .use-card p, .role-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .tag { display: inline-block; margin-bottom: 10px; padding: 4px 9px; border-radius: 999px; color: #2859bd; background: #edf4ff; font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .06em; }
+    .use-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .use-card { transition: .2s ease; }
+    .use-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .use-icon { font-size: 25px; margin-bottom: 10px; }
+    .use-card ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+    .architecture { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+    .arch-panel { padding: 25px; background: white; border: 1px solid var(--border); border-radius: 19px; }
+    .arch-panel h3 { margin: 0 0 15px; }
+    .arch-list { display: grid; gap: 10px; }
+    .arch-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #f7f9fe; }
+    .arch-item b { display: block; font-size: 13px; } .arch-item span { display: block; color: var(--muted); font-size: 11px; }
+    .mini-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 10px; background: var(--blue-soft); }
+    .codebox { overflow-x: auto; padding: 17px; border-radius: 13px; background: #f5f7fc; color: #34435d; font: 12px/1.8 "SFMono-Regular", Consolas, monospace; }
+    .codebox .key { color: #7c3aed; } .codebox .value { color: #087c5a; }
+    .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; }
+    .role-card .role-number { color: #8ba6d8; font-size: 12px; font-weight: 900; }
+    .cta { padding: 36px; text-align: center; border-radius: 22px; color: white; background: linear-gradient(115deg, #245fe0, #7955d9); box-shadow: 0 16px 32px #315fbd30; }
+    .cta h2 { margin-top: 0; } .cta p { max-width: 650px; margin: 0 auto 20px; color: #e8edff; }
+    .cta .btn { background: white; color: #2455bd; }
+    footer { padding: 25px 0; color: var(--muted); text-align: center; font-size: 12px; }
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(1deg); } 50% { transform: translateY(-9px) rotate(0deg); } }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; } .hero-card { max-width: 620px; transform: none; }
+      .flow { grid-template-columns: repeat(3, 1fr); }
+      .flow-step:nth-child(3)::after { display: none; }
+      .pipeline-detail, .use-grid, .roles { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .container { width: min(100% - 28px, 1160px); }
+      .nav { padding: 12px 0; align-items: flex-start; flex-direction: column; gap: 8px; }
+      .nav-links { gap: 13px; font-size: 12px; }
+      .hero { padding: 48px 0 35px; } h1 { letter-spacing: -1.5px; }
+      .hero p { font-size: 16px; }
+      section { padding: 38px 0; }
+      .flow-wrap { padding: 15px; }
+      .flow { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .flow-step { min-height: 135px; }
+      .flow-step::after { display: none; }
+      .pipeline-detail, .use-grid, .roles, .architecture { grid-template-columns: 1fr; }
+      .cta { padding: 27px 19px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav">
+      <a class="brand" href="#home"><span class="brand-mark">J</span><span>Jenkins Automation</span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#flow">CI/CD Flow</a><a href="#use-cases">Use Cases</a><a href="#architecture">Architecture</a><a href="#pipeline">Pipeline Example</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">⚙ Continuous Integration · Continuous Delivery</span>
+          <h1>Automate your software journey with <span class="gradient-text">Jenkins.</span></h1>
+          <p>Jenkins is an open-source automation server. It helps teams build, test, and deliver applications through repeatable pipelines—reducing manual work and catching problems earlier.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#flow">Explore the CI/CD flow ↓</a>
+            <a class="btn btn-light" href="#use-cases">View project use cases</a>
+          </div>
+        </div>
+        <div class="hero-card" aria-label="Example Jenkins pipeline console output">
+          <div class="terminal-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="terminal-title">Jenkins · Console Output</span></div>
+          <div class="terminal">
+            <div><span class="prompt">$</span> <span class="cmd">git push origin main</span></div>
+            <div>Started by Git webhook...</div>
+            <div class="indent">[Pipeline] Checkout source code</div>
+            <div class="indent">[Pipeline] Build application</div>
+            <div class="indent">[Pipeline] Run automated tests</div>
+            <div class="indent">[Pipeline] Build Docker image</div>
+            <div class="indent">[Pipeline] Deploy to server</div>
+            <div class="success">✓ Finished: SUCCESS</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="flow">
+      <div class="container">
+        <div class="section-heading">
+          <span class="kicker">How Jenkins works</span>
+          <h2>From code commit to deployment</h2>
+          <p>A typical CI/CD pipeline connects your source code, build tools, tests, container registry, and deployment environment.</p>
+        </div>
+        <div class="flow-wrap reveal">
+          <div class="flow">
+            <div class="flow-step"><div class="step-icon">👨‍💻</div><strong>1. Developer</strong><small>Writes code and pushes changes</small></div>
+            <div class="flow-step"><div class="step-icon">🐙</div><strong>2. Git Repository</strong><small>GitHub / GitLab stores source code</small></div>
+            <div class="flow-step"><div class="step-icon">🔔</div><strong>3. Trigger</strong><small>Webhook or scheduled build starts Jenkins</small></div>
+            <div class="flow-step"><div class="step-icon">🛠️</div><strong>4. Build</strong><small>Maven / npm compiles the application</small></div>
+            <div class="flow-step"><div class="step-icon">🧪</div><strong>5. Test</strong><small>Runs unit and quality checks</small></div>
+            <div class="flow-step"><div class="step-icon">🚀</div><strong>6. Deploy</strong><small>Publishes to a test or production server</small></div>
+          </div>
+          <p class="flow-note">If a stage fails, Jenkins can stop the pipeline, show logs, and notify the team. Successful pipelines can continue to the next stage.</p>
+        </div>
+        <div class="pipeline-detail reveal">
+          <article class="detail-card"><span class="tag">Continuous Integration</span><h3>Integrate changes frequently</h3><p>Developers merge code regularly. Jenkins checks that the latest changes can be built and tested together.</p></article>
+          <article class="detail-card"><span class="tag">Continuous Delivery</span><h3>Prepare a release</h3><p>Jenkins packages and validates the application so it is ready to deploy. Production release may require approval.</p></article>
+          <article class="detail-card"><span class="tag">Continuous Deployment</span><h3>Deploy automatically</h3><p>When all required checks pass, the pipeline can automatically release the application to its target environment.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="use-cases">
+      <div class="container">
+        <div class="section-heading">
+          <span class="kicker">Real project examples</span>
+          <h2>Where can we use Jenkins?</h2>
+          <p>Jenkins can automate many repetitive delivery tasks across different application types.</p>
+        </div>
+        <div class="use-grid">
+          <article class="use-card reveal"><div class="use-icon">🌐</div><h3>1. Java web application</h3><p>Build a Java application and deploy the generated artifact to an application server.</p><ul><li>Checkout code from Git</li><li>Build with Maven</li><li>Run tests and package a WAR/JAR</li><li>Deploy to Tomcat or another server</li></ul></article>
+          <article class="use-card reveal"><div class="use-icon">🐳</div><h3>2. Docker application</h3><p>Build a container image whenever developers update the application.</p><ul><li>Build and test application</li><li>Create Docker image</li><li>Push image to Docker Hub or ECR</li><li>Deploy container to a server</li></ul></article>
+          <article class="use-card reveal"><div class="use-icon">☸️</div><h3>3. Kubernetes deployment</h3><p>Automate delivery of a new application version to a Kubernetes cluster.</p><ul><li>Build and tag image</li><li>Push image to a registry</li><li>Update Kubernetes deployment</li><li>Check rollout status</li></ul></article>
+          <article class="use-card reveal"><div class="use-icon">☁️</div><h3>4. AWS deployment</h3><p>Coordinate application delivery to AWS infrastructure.</p><ul><li>Build application artifact</li><li>Upload to S3 or image to ECR</li><li>Deploy to EC2, ECS, or EKS</li><li>Run post-deployment checks</li></ul></article>
+          <article class="use-card reveal"><div class="use-icon">🧰</div><h3>5. Infrastructure automation</h3><p>Run controlled infrastructure workflows alongside application pipelines.</p><ul><li>Validate Terraform changes</li><li>Review a Terraform plan</li><li>Require approval when needed</li><li>Apply changes with secure credentials</li></ul></article>
+          <article class="use-card reveal"><div class="use-icon">🧪</div><h3>6. Automated testing</h3><p>Run checks on every code change to find issues before release.</p><ul><li>Unit and integration tests</li><li>Code quality and security scans</li><li>Publish test reports</li><li>Notify developers about failures</li></ul></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="container">
+        <div class="section-heading">
+          <span class="kicker">Simple architecture</span>
+          <h2>Jenkins in a DevOps toolchain</h2>
+          <p>Jenkins orchestrates the workflow. Other tools perform specific jobs such as source control, building, containerization, and infrastructure management.</p>
+        </div>
+        <div class="architecture reveal">
+          <div class="arch-panel">
+            <h3>Typical toolchain</h3>
+            <div class="arch-list">
+              <div class="arch-item"><div class="mini-icon">🐙</div><div><b>GitHub / GitLab</b><span>Source code management</span></div></div>
+              <div class="arch-item"><div class="mini-icon">🔧</div><div><b>Jenkins</b><span>Pipeline orchestration and automation</span></div></div>
+              <div class="arch-item"><div class="mini-icon">📦</div><div><b>Maven / npm</b><span>Build and package dependencies</span></div></div>
+              <div class="arch-item"><div class="mini-icon">🐳</div><div><b>Docker + Registry</b><span>Build, store, and distribute images</span></div></div>
+              <div class="arch-item"><div class="mini-icon">☸️</div><div><b>Kubernetes / AWS</b><span>Run and manage the application</span></div></div>
+            </div>
+          </div>
+          <div class="arch-panel">
+            <h3>Example pipeline stages</h3>
+            <div class="codebox"><span class="key">pipeline</span> {<br>
+&nbsp; <span class="key">agent</span> any<br><br>
+&nbsp; <span class="key">stages</span> {<br>
+&nbsp;&nbsp; <span class="key">stage</span>(<span class="value">'Checkout'</span>) { ... }<br>
+&nbsp;&nbsp; <span class="key">stage</span>(<span class="value">'Build'</span>) { ... }<br>
+&nbsp;&nbsp; <span class="key">stage</span>(<span class="value">'Test'</span>) { ... }<br>
+&nbsp;&nbsp; <span class="key">stage</span>(<span class="value">'Docker Build'</span>) { ... }<br>
+&nbsp;&nbsp; <span class="key">stage</span>(<span class="value">'Deploy'</span>) { ... }<br>
+&nbsp; }<br>
+}</div>
+            <p style="margin:14px 0 0;color:var(--muted);font-size:12px;">Illustrative Declarative Pipeline structure. The commands inside each stage depend on your application and environment.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <div class="container">
+        <div class="section-heading">
+          <span class="kicker">Team responsibilities</span>
+          <h2>Who does what?</h2>
+          <p>A pipeline creates a shared, repeatable process between development and operations.</p>
+        </div>
+        <div class="roles reveal">
+          <article class="role-card"><span class="role-number">01 / DEVELOPMENT</span><h3>Developer</h3><p>Writes code, commits changes to Git, and fixes issues reported by automated checks.</p></article>
+          <article class="role-card"><span class="role-number">02 / AUTOMATION</span><h3>Jenkins pipeline</h3><p>Checks out code, runs build and test stages, creates artifacts, and coordinates deployment steps.</p></article>
+          <article class="role-card"><span class="role-number">03 / OPERATIONS</span><h3>DevOps / Operations</h3><p>Maintains agents, credentials, infrastructure, deployment strategies, monitoring, and pipeline reliability.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="cta reveal">
+          <h2>Build once. Test consistently. Deliver confidently.</h2>
+          <p>Start with a simple Jenkins pipeline: connect a Git repository, build your application, run a test, and publish the result. Add Docker and deployment stages as your project grows.</p>
+          <a class="btn" href="#flow">Review the pipeline flow ↑</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="container">Jenkins CI/CD learning website · Light theme · Built as a single self-contained HTML file</div></footer>
+
+  <script>
+    // Reveal sections as they enter the viewport.
+    const revealItems = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealItems.forEach((item) => observer.observe(item));
+    } else {
+      revealItems.forEach((item) => item.classList.add('visible'));
+    }
+  </script>
+</body>
+</html>
